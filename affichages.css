@@ -1,0 +1,92 @@
+/* Affichages des applications personnelles : tableau (défaut), clair (Paysage), sombre (Paysage nuit).
+   L'attribut data-affichage est posé sur <html> par affichage.js. Ne pas écrire de couleur en dur ailleurs. */
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(polices/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(polices/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(polices/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(polices/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+
+:root{ /* Tableau */
+--fond:#080e21;--texte:#eaf0ff;--doux:#b9c4e6;--accent:#74e4d4;--sur-accent:#0a1230;
+--carte:rgba(150,178,255,.09);--option:rgba(150,178,255,.11);--liste:transparent;--champ:#101938;--dock:#141e44;
+--onglet:rgba(150,178,255,.2);--zone:rgba(150,178,255,.24);--rail:rgba(150,178,255,.14);--selection:rgba(116,228,212,.18);
+--filet:rgba(170,194,255,.12);--bord:rgba(170,194,255,.17);--bord-champ:rgba(170,194,255,.38);
+--attention:#ffc27a;--teinte1:#ffc27a;--teinte2:#ff9fcb;--teinte3:#c9b0ff;--teinte4:#8fc4ff;--teinte5:#8fe3a8;
+--titres:"Barlow Condensed","Roboto Condensed",sans-serif;--texte-police:"Barlow",system-ui,sans-serif;
+--t-titre:34px;--t-chiffre:52px;--t-bouton:17px;--marge-liste:0px;color-scheme:dark}
+
+:root[data-affichage=clair]{ /* Paysage */
+--fond:#dbe6f7;--texte:#17204a;--doux:#4a5580;--accent:#3f4dc4;--sur-accent:#fff;
+--carte:rgba(255,255,255,.88);--option:rgba(226,233,251,.94);--liste:rgba(255,255,255,.88);--champ:#fff;--dock:#fff;
+--onglet:#dde4ff;--zone:#cdd8f6;--rail:#d5def5;--selection:#dde4ff;
+--filet:rgba(40,60,130,.13);--bord:rgba(40,60,130,.16);--bord-champ:#7f8dc0;
+--attention:#8a4b00;--teinte1:#9a5200;--teinte2:#a8326f;--teinte3:#6a3fb0;--teinte4:#1f5fae;--teinte5:#1f6b3f;
+--titres:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--texte-police:var(--titres);
+--t-titre:26px;--t-chiffre:44px;--t-bouton:16px;--marge-liste:12px;color-scheme:light;
+--c1:#8fb4e8;--c2:#c9dbf5;--c3:#fbe3d6;--m1:#a9bfe2;--m2:#7d98c9;--neige:#fffaf5;--ombre:#93abd6;--m3:#5b78ae;--eau1:#d9e4f6;--eau2:#6f92c9;--rive:#2f4a7c;--astre:#fff6e6;--reflet:.42;--nuit:0;--nua:.6}
+
+:root[data-affichage=sombre]{ /* Paysage nuit */
+--fond:#0a1130;--texte:#f3f5ff;--doux:#bcc6ee;--accent:#b4c0ff;--sur-accent:#0a1130;
+--carte:rgba(17,25,62,.86);--option:rgba(42,54,108,.92);--liste:rgba(17,25,62,.86);--champ:#0f1840;--dock:#141d49;
+--onglet:rgba(150,170,255,.26);--zone:#33407e;--rail:rgba(190,205,255,.18);--selection:rgba(150,170,255,.26);
+--filet:rgba(200,215,255,.14);--bord:rgba(200,215,255,.17);--bord-champ:rgba(190,205,255,.45);
+--titres:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--texte-police:var(--titres);
+--t-titre:26px;--t-chiffre:44px;--t-bouton:16px;--marge-liste:12px;
+--c1:#101c50;--c2:#3b57a8;--c3:#b9a4cc;--m1:#4a5fa5;--m2:#2f4386;--neige:#f1c9b4;--ombre:#45589c;--m3:#1c2a63;--eau1:#7d86c0;--eau2:#101a48;--rive:#080e2a;--astre:#fff;--reflet:.38;--nuit:1;--nua:.1}
+
+/* Fond */
+*{box-sizing:border-box}
+html{background:var(--fond)}
+body{margin:0;min-height:100vh;color:var(--texte);font:400 16px/1.4 var(--texte-police);-webkit-tap-highlight-color:transparent;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(420px 380px at 96% 90px,#1d3277,transparent 72%),radial-gradient(460px 520px at -8% 92%,#182b69,transparent 72%),#080e21}
+[data-affichage=clair] body::before,[data-affichage=sombre] body::before{background:var(--fond)}
+/* Décor animé (téléphone) : contenu de decor-anime.html */
+#paysage,.decor{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none}
+[data-affichage=clair] :is(#paysage,.decor),[data-affichage=sombre] :is(#paysage,.decor){display:block}
+#ciel2{overflow:hidden}
+.nuage{position:absolute;left:0;width:230px;opacity:var(--nua);fill:#fff;animation:derive 90s linear infinite}
+.nuage.b{width:150px;animation-duration:130s;animation-delay:-70s}.nuage.c{width:180px;animation-duration:110s;animation-delay:-35s}
+.etoiles{opacity:var(--nuit)}.etoiles svg{position:absolute;inset:0;width:100%;height:100%;animation:scint 5s ease-in-out infinite alternate}.etoiles svg+svg{animation-duration:3.4s;animation-delay:-2s}
+.filante{position:absolute;top:9%;left:78%;width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:filante 13s 3s ease-in infinite}
+.lueurs{opacity:.4;animation:lueur 6s ease-in-out infinite alternate}.lueurs.b{animation-delay:-5s;animation-duration:8s}
+@keyframes derive{from{transform:translateX(-240px)}to{transform:translateX(calc(100vw + 20px))}}
+@keyframes scint{from{opacity:1}to{opacity:.3}}
+@keyframes filante{0%{opacity:0;transform:rotate(-28deg) translateX(0)}1%{opacity:1}6%,100%{opacity:0;transform:rotate(-28deg) translateX(-300px)}}
+@keyframes lueur{from{opacity:.15;transform:translateX(-8px)}to{opacity:.6;transform:translateX(8px)}}
+/* Décor fixe (écran large) */
+@media (min-width:800px){
+[data-affichage] :is(#paysage,.decor){display:none!important}
+[data-affichage=clair] body::before{background:url(decor-pc-clair.svg) center/cover no-repeat}
+[data-affichage=sombre] body::before{background:url(decor-pc-sombre.svg) center/cover no-repeat}}
+
+/* Composants */
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(110px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+main.large{max-width:1440px;padding:18px 20px 24px}
+.tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font:600 var(--t-titre)/1.05 var(--titres)}
+h2{margin:0 0 8px;font:600 20px/1.1 var(--titres)}
+.carte{padding:15px;border:1px solid var(--bord);border-radius:22px;background:var(--carte)}
+.carte .sous-carte{padding:10px 12px;border-radius:14px;background:var(--option)}
+.chiffre{font:700 var(--t-chiffre)/1 var(--titres);white-space:nowrap}
+.doux{color:var(--doux);font-size:14px}
+.ok{color:var(--accent);font-weight:600}.attention{color:var(--attention);font-weight:600}
+.message{padding:5px var(--marge-liste);border-radius:10px;background:var(--liste)} /* texte posé hors d'une carte */
+button,input,select{font-family:inherit}button{cursor:pointer}
+.bouton,.puce,.segment button,.onglets button{min-height:44px;border:0;border-radius:14px;padding:0 14px;background:var(--option);color:var(--texte);font:600 var(--t-bouton)/1.05 var(--titres)}
+.bouton.principal,.puce[aria-pressed=true],.segment [aria-pressed=true]{background:var(--accent);color:var(--sur-accent)}
+.bouton.retrait{background:var(--dock);border:1px solid var(--attention);color:var(--attention)}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.segment{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--option)}
+.segment button{flex:1;background:transparent;border-radius:12px}
+.champ,select.affichage{height:44px;padding:0 10px;border:1px solid var(--bord-champ);border-radius:12px;background:var(--champ);color:var(--texte);font-size:16px}
+.champ{width:100%}.champ::placeholder{color:var(--doux);opacity:1}
+.liste{padding:0 var(--marge-liste);border-radius:18px;background:var(--liste)}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;border-bottom:1px solid var(--filet)}
+.ligne:last-child{border-bottom:0}
+.ligne b{font:600 20px var(--titres);white-space:nowrap}
+.barre{height:7px;border-radius:4px;background:var(--rail);overflow:hidden}.barre i{display:block;height:100%;border-radius:4px;background:var(--teinte1)}
+.onglets{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 32px));display:flex;gap:4px;padding:6px;border:1px solid var(--bord);border-radius:24px;background:var(--dock)}
+.onglets button{flex:1;min-height:48px;padding:0 4px;border-radius:18px;background:transparent;color:var(--doux)}
+.onglets [aria-current=page]{background:var(--onglet);color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+*{scrollbar-width:thin;scrollbar-color:var(--bord-champ) transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
