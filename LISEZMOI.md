@@ -1,6 +1,6 @@
 # Ma vidéothèque
 
-Films et séries possédés ou à acheter, liste partagée en famille. PC et téléphone.
+Films et séries possédés ou à ajouter, liste partagée en famille. PC et téléphone.
 
 ## Mise en service (une seule fois)
 
@@ -31,11 +31,11 @@ Essai sur le PC sans GitHub : `lancer_pc.bat` (Python nécessaire).
 
 ## Bon à savoir
 
-- Lecture d'un disque dur : sur PC, Chrome ou Edge, onglet À acheter. Seuls les noms des fichiers sont lus.
+- Lecture d'un disque dur : sur PC, Chrome ou Edge, onglet À ajouter. Seuls les noms des fichiers sont lus.
 - « Vu » et la note sont communs à toute la famille.
 - L'application marche sans connexion et envoie les changements au retour du réseau. Si deux personnes modifient le même titre, la dernière modification est gardée.
 - La feuille Google se consulte, mais les changements faits directement dedans ne sont pas repris.
-- La disponibilité en streaming des titres à acheter est vérifiée une fois par jour, à l'ouverture de l'onglet.
+- La disponibilité en streaming des titres à ajouter est vérifiée une fois par jour, à l'ouverture de l'onglet.
 
 ## Mise à jour
 

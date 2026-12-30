@@ -9,7 +9,10 @@
 .rech button{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;background:none;color:var(--doux);font-size:24px}
 .outils{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .outils .segment{flex:1 1 230px}.outils label{flex:1 1 150px}.outils .champ{display:block}
-.defile{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}.defile .puce{flex:none;white-space:nowrap}
+.classement{padding:4px;border-radius:18px}.barreau{display:flex;gap:4px;align-items:center}.barreau .bouton{flex:none;width:44px;padding:0;font-size:22px}
+#classer{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;border:0;border-radius:14px;background:none;color:var(--texte);font-size:16px;text-align:left}
+#classer:hover{background:var(--option)}#classer .resume{flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere}#classer .doux{white-space:nowrap}#classer .fleche{font-size:18px}#classer[aria-expanded=true] .fleche{transform:rotate(180deg)}
+#outils{padding:8px 10px 10px}
 .rayon{display:grid;grid-auto-flow:column;grid-auto-columns:112px;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}.rayon>*{scroll-snap-align:start}
 .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px}
 .vue{display:flex;flex-direction:column;gap:12px;min-width:0}.vue>*{min-width:0}
@@ -57,3 +60,4 @@ p a,.carte a{color:var(--accent)}ol{padding-left:20px;margin:6px 0}
 @media(max-width:799px){.etat{max-width:92px;white-space:normal;text-align:right;line-height:1.15}}
 .res .act{grid-column:2}#note:empty{display:none}
 @media(max-width:799px){.haut h1{font-size:min(var(--t-titre),6.4vw);white-space:nowrap}[data-affichage=tableau] .haut h1{font-size:min(34px,8.4vw)}}
+.nouveautes{margin:0 0 12px;padding-left:20px}

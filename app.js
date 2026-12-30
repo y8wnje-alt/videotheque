@@ -1,11 +1,15 @@
 /* Affichage et actions. Règles : logique.js ; accès extérieurs : services.js. */
 {
-const VERSION = "1.0";
-const NOTES = { "1.0": "Première version." }; // Ajouter une ligne par version : affichée une fois après la mise à jour.
+const VERSION = "1.1";
+// Une ligne par version : affichée à la première ouverture après la mise à jour, jusqu'à « J'ai compris ».
+const NOTES = [
+  ["1.1", ["La collection s'ouvre sur les derniers ajouts.", "Le classement et les filtres tiennent sur une ligne : touchez-la pour les déplier.", "« À acheter » s'appelle maintenant « À ajouter »."]],
+  ["1.0", ["Première version."]]
+];
 const DISQUES = [1, 2, 3], SUP = ["DVD", "Blu-ray", "4K", "Fichier", "Achat en ligne"], LOT = 40;
 const { norm, manque } = Logique, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
 let B = {}, att = {}, offres = {}, depuis = 0, X = {}; // titres, à envoyer, streaming (propre à l'appareil), horloge du partage, résultats internet
-let E = { o: "col", type: "tout", par: "g", val: "", filtre: "", q: "", soir: { d: 0, g: "", nv: 1, id: null }, lot: null, dest: "p", ldd: 1 };
+let E = { o: "col", type: "tout", par: "n", val: "", filtre: "", outils: false, q: "", soir: { d: 0, g: "", nv: 1, id: null }, lot: null, dest: "p", ldd: 1 };
 let W = { q: "", L: [], msg: "" }, cur = null, seq = 0;
 
 /* --- Données --- */
@@ -18,7 +22,7 @@ function modif(f, ch) {
   B[f.id] = n; att[f.id] = 1; garder(); planifier(); return n;
 }
 function placer(f, e, ch = {}) {
-  const base = { sup: f.sup || "Blu-ray", ok: f.ok || [], par: f.par || Config.c.prenom || "", ajout: f.ajout || Date.now(), etat: e, ...ch };
+  const base = { sup: f.sup || "Blu-ray", ok: f.ok || [], par: f.par || Config.c.prenom || "", ajout: !f.suppr && f.etat === e && f.ajout || Date.now(), etat: e, ...ch };
   if (e === "p") { base.fort = 0; if (f.type === "serie" && f.s === 1) base.ok = [1]; }
   return modif(f, base);
 }
@@ -88,29 +92,42 @@ const dec = a => a ? (a - a % 10) + " – " + (a - a % 10 + 9) : "Date inconnue"
 const cle = { g: f => plein(f.g, "Sans thème"), a: f => [dec(f.a)], r: f => f.r || [], c: f => f.c || [], s: f => [f.sup], l: f => plein(lieux(f), "Non rangé") };
 const compte = (L, k) => { const m = new Map(); L.forEach(f => cle[k](f).forEach(v => m.has(v) ? m.get(v).push(f) : m.set(v, [f]))); return [...m].sort((x, y) => k === "a" ? y[0].localeCompare(x[0]) : k === "l" ? x[0].localeCompare(y[0], "fr", { numeric: true }) : y[1].length - x[1].length || x[0].localeCompare(y[0], "fr")); };
 const alpha = L => [...L].sort((a, b) => a.t.localeCompare(b.t, "fr", { numeric: true }));
+const GRILLE = [["n", "Derniers ajouts"], ["t", "Titre (A à Z)"]], RAYONS = [["g", "Thème"], ["a", "Date de sortie"], ["c", "Acteur"], ["r", "Réalisateur"], ["s", "Support"], ["l", "Lieu, disque dur"]];
 const puce = (k, v, t, on) => `<button class="puce" data-${k}="${esc(v)}" aria-pressed="${!!on}">${esc(t)}</button>`;
 const opt = (L, v) => L.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(v) ? " selected" : ""}>${esc(b)}</option>`).join("");
 const attention = t => `<p class="attention">! ${esc(t)}</p>`;
 const message = t => { $("#note").innerHTML = `<div class="message"><p>${esc(t)}</p><button class="bouton" data-ok="1">OK</button></div>`; };
 
+const CLE_V = "videotheque_version", noterVersion = () => { try { localStorage.setItem(CLE_V, VERSION); } catch (e) { } };
+function nouveautes() {
+  let v; try { v = localStorage.getItem(CLE_V); } catch (e) { return; }
+  if (!v) return noterVersion(); // première installation : rien à annoncer
+  const i = NOTES.findIndex(n => n[0] === v), L = NOTES.slice(0, i < 0 ? 1 : i); if (!L.length) return;
+  $("#note").innerHTML = `<section class="carte" role="status"><h2>Mise à jour : version ${VERSION}</h2><ul class="nouveautes">${L.flatMap(n => n[1]).map(t => `<li>${esc(t)}</li>`).join("")}</ul><button class="bouton principal" data-maj="1">J'ai compris</button></section>`;
+}
+
 const V = {
   col() {
     if (!pos().length) return `<section class="carte"><h2>Votre vidéothèque est vide</h2><p>Tapez un titre dans la recherche, ou ajoutez-en beaucoup d'un coup.</p><div class="puces"><button class="bouton principal" data-o="ach">Ajouter plusieurs titres</button>${Config.c.tmdb ? "" : '<button class="bouton" data-o="reg">Régler la connexion d\'abord</button>'}</div></section>`;
-    const L = pos().filter(f => E.type === "tout" || f.type === E.type).filter(f => !E.filtre || (E.filtre === "nv" ? !f.vu : E.filtre === "pr" ? f.pret : manque(f).length));
+    const F = { nv: f => !f.vu, pr: f => f.pret, inc: f => manque(f).length }, N = pos().filter(f => E.type === "tout" || f.type === E.type), L = N.filter(f => !E.filtre || F[E.filtre](f));
     const G = E.par === "t" || E.par === "n" ? [] : compte(L, E.par), val = G.some(x => x[0] === E.val) ? E.val : "", gr = L => `<div class="grille">${L.map(jaq).join("")}</div>`;
     const M = val ? `<section class="carte"><div class="titre"><h2>${esc(val)}</h2></div>${gr(alpha(L.filter(f => cle[E.par](f).includes(val))))}</section>`
       : !L.length ? '<div class="message">Aucun titre avec ces filtres.</div>'
       : "gasl".includes(E.par) ? G.map(([n, l]) => `<section class="carte"><div class="titre"><h2>${esc(n)}</h2><span class="doux">${l.length}</span></div><div class="rayon">${alpha(l).slice(0, 30).map(jaq).join("")}</div>${l.length > 30 ? `<button class="bouton" data-val="${esc(n)}">Voir les ${l.length} titres</button>` : ""}</section>`).join("")
       : `<section class="carte">${gr(E.par === "n" ? [...L].sort((a, b) => (b.ajout || 0) - (a.ajout || 0)) : alpha(L))}</section>`;
-    return `<section class="carte vue"><div class="outils"><div class="segment" role="group" aria-label="Type">${[["tout", "Tout"], ["film", "Films"], ["serie", "Séries"]].map(([v, t]) => `<button data-type="${v}" aria-pressed="${E.type === v}">${t}</button>`).join("")}</div>
-      <label class="doux">Classer par<select class="champ" id="par">${opt([["g", "Thème"], ["a", "Date de sortie"], ["c", "Acteur"], ["r", "Réalisateur"], ["s", "Support"], ["l", "Lieu, disque dur"], ["t", "Titre (A à Z)"], ["n", "Derniers ajouts"]], E.par)}</select></label>
-      <div class="puces">${puce("filtre", "nv", "Pas encore vus", E.filtre === "nv")}${puce("filtre", "pr", "Prêtés", E.filtre === "pr")}${puce("filtre", "inc", "Séries incomplètes", E.filtre === "inc")}</div></div>
-      ${G.length ? `<div class="defile">${puce("val", "", "Tous · " + L.length, !val)}${G.filter((x, i) => i < 40 || x[0] === val).map(([n, l]) => puce("val", n, n + " · " + l.length, val === n)).join("")}</div>${G.length > 40 ? '<div class="doux">Les 40 premiers noms. Pour les autres, tapez le nom dans la recherche.</div>' : ""}` : ""}</section>${M}`;
+    const TY = [["tout", "Tout"], ["film", "Films"], ["serie", "Séries"]], FI = [["nv", "Pas encore vus"], ["pr", "Prêtés"], ["inc", "Séries incomplètes"]], nom = (L, k) => L.find(x => x[0] === k)[1], n = val ? L.filter(f => cle[E.par](f).includes(val)).length : L.length;
+    const actif = [E.type !== "tout" && nom(TY, E.type), E.filtre && nom(FI, E.filtre)].filter(Boolean), ordre = val || nom([...GRILLE, ...RAYONS], E.par);
+    return `<section class="carte classement"><div class="barreau"><button id="classer" aria-expanded="${E.outils}" aria-controls="outils"><span class="resume"><b>${esc(ordre)}</b>${actif.map(t => " · " + esc(t)).join("")}</span><span class="doux">${n} titre${n > 1 ? "s" : ""}</span><span class="fleche" aria-hidden="true">▾</span></button>${actif.length || val ? '<button class="bouton" id="toutvoir" aria-label="Retirer les filtres" title="Retirer les filtres">×</button>' : ""}</div>
+      ${E.outils ? `<div class="outils" id="outils"><div class="segment" role="group" aria-label="Type">${TY.map(([v, t]) => `<button data-type="${v}" aria-pressed="${E.type === v}">${t}</button>`).join("")}</div>
+      <label class="doux">Classer par<select class="champ" id="par"><optgroup label="Tous les titres à la suite">${opt(GRILLE, E.par)}</optgroup><optgroup label="Regroupés">${opt(RAYONS, E.par)}</optgroup></select></label>
+      ${G.length ? `<label class="doux">${nom(RAYONS, E.par)}<select class="champ" id="val">${opt([["", "Tous"], ...G.filter((x, i) => i < 200 || x[0] === val).map(([n, l]) => [n, n + " (" + l.length + ")"])], val)}</select></label>` : ""}
+      <div class="puces">${FI.map(([k, t]) => { const c = N.filter(F[k]).length; return c || E.filtre === k ? puce("filtre", k, t + " · " + c, E.filtre === k) : ""; }).join("")}</div>
+      ${G.length > 200 ? '<div class="doux">Les 200 premiers noms. Pour les autres, tapez le nom dans la recherche.</div>' : ""}</div>` : ""}</section>${M}`;
   },
   ach() {
     const L = ach().sort((a, b) => (b.fort || 0) - (a.fort || 0) || (b.ajout || 0) - (a.ajout || 0)), I = pos().filter(f => manque(f).length);
-    return `<div class="cols"><section class="carte"><div class="titre"><h2>À acheter</h2><span class="doux">${L.length} titre${L.length > 1 ? "s" : ""}</span></div>
-      ${L.map(f => `<div class="res">${jaq(f)}<div><strong>${esc(f.t)}</strong><br><span class="doux">${meta(f)} · en ${esc(f.sup)}${f.par ? " · demandé par " + esc(f.par) : ""}</span>${f.fort ? '<br><span class="attention">! Priorité</span>' : ""}<div data-offre="${f.id}">${offre(f)}</div></div><div class="act"><button class="bouton principal" data-achete="${f.id}">✓ Acheté</button><button class="bouton" data-fort="${f.id}">${f.fort ? "Retirer la priorité" : "Prioritaire"}</button></div></div>`).join("") || '<p class="doux">La liste est vide. Cherchez un titre en haut pour l\'ajouter.</p>'}
+    return `<div class="cols"><section class="carte"><div class="titre"><h2>À ajouter</h2><span class="doux">${L.length} titre${L.length > 1 ? "s" : ""}</span></div>
+      ${L.map(f => `<div class="res">${jaq(f)}<div><strong>${esc(f.t)}</strong><br><span class="doux">${meta(f)} · en ${esc(f.sup)}${f.par ? " · demandé par " + esc(f.par) : ""}</span>${f.fort ? '<br><span class="attention">! Priorité</span>' : ""}<div data-offre="${f.id}">${offre(f)}</div></div><div class="act"><button class="bouton principal" data-achete="${f.id}">✓ Ajouté</button><button class="bouton" data-fort="${f.id}">${f.fort ? "Retirer la priorité" : "Prioritaire"}</button></div></div>`).join("") || '<p class="doux">La liste est vide. Cherchez un titre en haut pour l\'ajouter.</p>'}
       ${L.length ? '<p class="doux">Disponibilité en streaming : données <a href="https://www.justwatch.com/fr">JustWatch</a>.</p>' : ""}</section>
       <div class="vue">${I.length ? `<section class="carte"><h2>Saisons manquantes</h2>${I.map(f => `<div class="res">${jaq(f)}<div><strong>${esc(f.t)}</strong><br><span class="attention">! Il manque ${manque(f).length > 1 ? "les saisons" : "la saison"} ${manque(f).join(", ")}</span></div><div class="act"><button class="bouton" data-f="${f.id}">Cocher les saisons</button></div></div>`).join("")}</section>` : ""}
       <section class="carte" id="lotzone">${lotVue()}</section></div></div>`;
@@ -138,7 +155,7 @@ const V = {
 };
 
 /* --- Recherche --- */
-const ligne = f => { const l = B[f.id], v = l && !l.suppr ? l : f; return `<div class="res">${jaq(v)}<div><strong>${esc(v.t)}</strong><br><span class="doux">${meta(v)}${(v.r || []).length ? " · " + esc(v.r.join(", ")) : ""}</span></div><div class="act">${possede(v) ? `<span class="ok">✓ Je l'ai · ${esc(v.sup)}${ou(v) ? " · " + esc(ou(v)) : ""}</span>` : v.etat === "a" && !v.suppr ? '<span class="attention">! Déjà dans la liste à acheter</span>' : `<button class="bouton principal" data-plus="p" data-id="${f.id}">+ Je l'ai</button><button class="bouton" data-plus="a" data-id="${f.id}">+ À acheter</button>`}</div></div>`; };
+const ligne = f => { const l = B[f.id], v = l && !l.suppr ? l : f; return `<div class="res">${jaq(v)}<div><strong>${esc(v.t)}</strong><br><span class="doux">${meta(v)}${(v.r || []).length ? " · " + esc(v.r.join(", ")) : ""}</span></div><div class="act">${possede(v) ? `<span class="ok">✓ Je l'ai · ${esc(v.sup)}${ou(v) ? " · " + esc(ou(v)) : ""}</span>` : v.etat === "a" && !v.suppr ? '<span class="attention">! Déjà dans la liste à ajouter</span>' : `<button class="bouton principal" data-plus="p" data-id="${f.id}">+ Je l'ai</button><button class="bouton" data-plus="a" data-id="${f.id}">+ À ajouter</button>`}</div></div>`; };
 function cherche() {
   const q = norm(E.q), M = q ? tous().filter(f => norm([f.t, f.to, ...(f.r || []), ...(f.c || [])].join(" ")).includes(q)) : [], ids = new Set(M.map(f => f.id));
   const I = W.q === E.q.trim() ? W.L.filter(f => !ids.has(f.id)) : [];
@@ -159,11 +176,11 @@ function lancerRecherche() {
 /* --- Ajout par lot : liste collée ou disque dur --- */
 function lotVue() {
   const l = E.lot;
-  if (!l) return `<h2>Ajouter plusieurs titres</h2><div class="champs"><label class="doux">Un titre par ligne<textarea class="champ" id="lot"></textarea></label><div class="puces"><button class="bouton principal" data-lot="p">Rechercher : je les ai</button><button class="bouton" data-lot="a">Rechercher : à acheter</button></div></div>
+  if (!l) return `<h2>Ajouter plusieurs titres</h2><div class="champs"><label class="doux">Un titre par ligne<textarea class="champ" id="lot"></textarea></label><div class="puces"><button class="bouton principal" data-lot="p">Rechercher : je les ai</button><button class="bouton" data-lot="a">Rechercher : à ajouter</button></div></div>
     <h2 style="margin-top:16px">Lire un disque dur</h2><p class="doux">Sur PC, avec Chrome ou Edge. Seuls les noms des fichiers sont lus : aucune vidéo n'est ouverte ni envoyée.</p><div class="outils"><label class="doux">Disque branché<select class="champ" id="ldd">${opt(DISQUES.map(n => [n, "Disque dur " + n]), E.ldd)}</select></label><button class="bouton principal" id="lire">Choisir le dossier</button></div><div id="lotmsg" role="status">${l === null || !E.lotmsg ? "" : esc(E.lotmsg)}</div>`;
   const P = l.L.slice(0, LOT), n = P.filter(x => x.ok && x.res && x.res.length).length;
-  return `<div class="titre"><h2>${l.dd ? "Disque dur " + l.dd : l.dest === "p" ? "Je les ai" : "À acheter"} : ${l.L.length} à valider</h2></div>${l.msg ? attention(l.msg) : ""}
-    ${P.map((x, i) => { const f = x.res && x.res[x.k], dj = f && B[f.id] && !B[f.id].suppr ? B[f.id] : null; return `<div class="res">${f ? jaq(f) : `<span></span>`}<div class="nom"><strong>${f ? esc(f.t) + (f.a ? " (" + f.a + ")" : "") : esc(x.t)}</strong><br><span class="doux">${esc(x.nom)}${x.sais.length ? " · saison" + (x.sais.length > 1 ? "s " : " ") + x.sais.join(", ") : ""}</span>${!x.res ? '<br><span class="doux">Recherche…</span>' : !f ? '<br><span class="attention">! Non trouvé : corrigez le titre</span>' : !x.sur ? '<br><span class="attention">! À vérifier</span>' : ""}${dj ? `<br><span class="ok">✓ Déjà ${dj.etat === "p" ? "dans la collection" : "dans la liste à acheter"}</span>` : ""}</div>
+  return `<div class="titre"><h2>${l.dd ? "Disque dur " + l.dd : l.dest === "p" ? "Je les ai" : "À ajouter"} : ${l.L.length} à valider</h2></div>${l.msg ? attention(l.msg) : ""}
+    ${P.map((x, i) => { const f = x.res && x.res[x.k], dj = f && B[f.id] && !B[f.id].suppr ? B[f.id] : null; return `<div class="res">${f ? jaq(f) : `<span></span>`}<div class="nom"><strong>${f ? esc(f.t) + (f.a ? " (" + f.a + ")" : "") : esc(x.t)}</strong><br><span class="doux">${esc(x.nom)}${x.sais.length ? " · saison" + (x.sais.length > 1 ? "s " : " ") + x.sais.join(", ") : ""}</span>${!x.res ? '<br><span class="doux">Recherche…</span>' : !f ? '<br><span class="attention">! Non trouvé : corrigez le titre</span>' : !x.sur ? '<br><span class="attention">! À vérifier</span>' : ""}${dj ? `<br><span class="ok">✓ Déjà ${dj.etat === "p" ? "dans la collection" : "dans la liste à ajouter"}</span>` : ""}</div>
       <div class="act">${f ? puce("lk", i, x.ok ? "✓ Retenu" : "Écarté", x.ok) : ""}${x.res && x.res.length > 1 ? `<select class="champ" data-lc="${i}" aria-label="Autre titre proposé" style="width:auto;max-width:100%">${opt(x.res.map((r, k) => [k, r.t + (r.a ? " (" + r.a + ")" : "")]), x.k)}</select>` : ""}${x.res && !x.sur ? `<input class="champ" data-lt="${i}" value="${esc(x.t)}" aria-label="Corriger le titre">` : ""}</div></div>`; }).join("")}
     <div class="puces" style="margin-top:10px"><button class="bouton principal" id="lotok"${n && !l.occ ? "" : " disabled"}>${l.occ ? "Ajout en cours…" : `Ajouter ${n} titre${n > 1 ? "s" : ""}${l.L.length > LOT ? " et continuer" : ""}`}</button><button class="bouton" id="lotfin">Arrêter</button></div><p class="doux">Les titres écartés ne sont pas ajoutés.</p>`;
 }
@@ -208,7 +225,7 @@ function fiche(f) {
   cur = f.id; const l = B[f.id], v = l && !l.suppr ? l : { ...f, etat: "" }, p = v.etat === "p", noms = L => (L || []).map(n => `<button class="lien" data-qui="${esc(n)}">${esc(n)}</button>`).join("") || '<span class="doux">Non renseigné</span>', haut = D.scrollTop;
   D.innerHTML = `<div class="fiche"><div>${jaq(v).replace("data-f=", "disabled data-x=")}</div><div><h2>${esc(v.t)}</h2><p class="doux">${meta(v)}<br>${esc((v.g || []).join(", "))}</p><p>${esc(v.res)}</p>${v.par ? `<p class="doux">Ajouté par ${esc(v.par)}</p>` : ""}</div>
     <div class="large2"><div class="duo"><div><span class="doux">${v.type === "serie" ? "Création" : "Réalisation"}</span><br>${noms(v.r)}</div><div><span class="doux">Avec</span><br>${noms(v.c)}</div></div>
-    <div class="segment" role="group" aria-label="État"><button data-etat="p" aria-pressed="${p}">Je l'ai</button><button data-etat="a" aria-pressed="${v.etat === "a"}">À acheter</button></div>
+    <div class="segment" role="group" aria-label="État"><button data-etat="p" aria-pressed="${p}">Je l'ai</button><button data-etat="a" aria-pressed="${v.etat === "a"}">À ajouter</button></div>
     ${v.etat ? `<div class="duo"><label class="doux">${p ? "Support" : "Support souhaité"}<select class="champ" data-ch="sup">${opt(SUP.map(s => [s, s]), v.sup)}</select></label>${p ? `${v.sup === "Fichier" ? "" : `<label class="doux">Emplacement<input class="champ" data-ch="lieu" value="${esc(v.lieu)}" placeholder="Étagère, pièce…"></label>`}<label class="doux">Prêté à<input class="champ" data-ch="pret" value="${esc(v.pret)}" placeholder="Personne"></label>` : ""}</div>` : ""}
     ${p && v.sup === "Fichier" ? `<div><span class="doux">Sur quel disque dur ? Plusieurs choix possibles si vous avez une copie.</span><div class="puces" style="margin-top:6px">${DISQUES.map(n => puce("dd", n, ((v.dd || []).includes(n) ? "✓ " : "") + "Disque dur " + n, (v.dd || []).includes(n))).join("")}</div></div>` : ""}
     ${p && v.type === "serie" ? `<div><span class="doux">Saisons possédées : ${(v.ok || []).filter(n => n <= v.s).length} sur ${v.s}</span><div class="saisons" style="margin-top:6px">${Array.from({ length: v.s }, (_, i) => puce("saison", i + 1, ((v.ok || []).includes(i + 1) ? "✓ " : "") + "S" + (i + 1), (v.ok || []).includes(i + 1))).join("")}</div></div>` : ""}
@@ -229,14 +246,14 @@ async function ajouter(id, e, bouton) {
 /* --- Dessin et actions --- */
 function dessine() {
   const q = E.q.trim();
-  $("#nav").innerHTML = [["col", "Collection"], ["ach", "À acheter"], ["soir", "Ce soir"], ["bil", "Bilan"]].map(([k, t]) => `<button data-o="${k}"${E.o === k && !q ? ' aria-current="page"' : ""}>${t}</button>`).join("");
-  const d = $(".defile") ? $(".defile").scrollLeft : 0;
+  $("#nav").innerHTML = [["col", "Collection"], ["ach", "À ajouter"], ["soir", "Ce soir"], ["bil", "Bilan"]].map(([k, t]) => `<button data-o="${k}"${E.o === k && !q ? ' aria-current="page"' : ""}>${t}</button>`).join("");
+  const foyer = document.activeElement && document.activeElement.id === "classer";
   try { $("#vue").innerHTML = q ? cherche() : V[E.o](); } catch (e) { console.error(e); $("#vue").innerHTML = `<div class="message attention">! Cet écran n'a pas pu s'afficher (${esc(e.message)}). Les autres restent utilisables.</div>`; }
-  if ($(".defile")) $(".defile").scrollLeft = d; $("#vider").hidden = !E.q;
+  if (foyer && $("#classer")) $("#classer").focus({ preventScroll: true }); $("#vider").hidden = !E.q;
   if (E.o === "ach" && !q) verifierOffres();
 }
 const chercherPour = q => { E.q = $("#q").value = q; lancerRecherche(); dessine(); scrollTo(0, 0); };
-const aller = o => { E.o = o; E.q = $("#q").value = ""; dessine(); scrollTo(0, 0); };
+const aller = o => { E.o = o; E.outils = false; E.q = $("#q").value = ""; dessine(); scrollTo(0, 0); };
 async function copier(t, z) { try { await navigator.clipboard.writeText(t); z.innerHTML = '<p class="ok">✓ Invitation copiée. Collez-la dans un message.</p>'; } catch (e) { z.innerHTML = '<label class="doux">Copiez ce texte<textarea class="champ" readonly></textarea></label>'; z.querySelector("textarea").value = t; } }
 const b64 = { e: o => "VIDEO1-" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))), d: t => { const m = /VIDEO1-([A-Za-z0-9+/=]+)/.exec(t.replace(/\s+/g, "")); return JSON.parse(decodeURIComponent(escape(atob(m[1])))); } };
 const urlOk = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
@@ -270,6 +287,7 @@ document.addEventListener("click", async ev => {
   }
   if (d.f) return ouvrir(d.f);
   if (d.o) return aller(d.o);
+  if (d.maj) { noterVersion(); $("#note").innerHTML = ""; return; }
   if (d.ok) { $("#note").innerHTML = ""; return; }
   if (d.plus) { await ajouter(d.id, d.plus, b); return dessine(); }
   if (d.libre) { const f = modif({ id: "libre-" + Date.now().toString(36), type: d.libre, t: E.q.trim(), to: "", a: 0, r: [], c: [], g: [], d: 0, s: d.libre === "serie" ? 1 : 0, res: "", aff: "" }, {}); placer(f, "p"); dessine(); return fiche(B[f.id]); }
@@ -281,6 +299,8 @@ document.addEventListener("click", async ev => {
   if (d.type) E.type = d.type; else if (d.filtre) E.filtre = E.filtre === d.filtre ? "" : d.filtre; else if (d.val != null) E.val = d.val; else if (d.nv) E.soir.nv = !E.soir.nv;
   else switch (b.id) {
     case "vider": E.q = $("#q").value = ""; seq++; dessine(); return $("#q").focus();
+    case "classer": E.outils = !E.outils; break;
+    case "toutvoir": E.type = "tout"; E.filtre = E.val = ""; break;
     case "tirer": { const s = E.soir, L = pos().filter(f => !f.pret && (!s.d || (f.type === "film" && f.d && f.d < s.d)) && (!s.g || cle.g(f).includes(s.g)) && (!s.nv || !f.vu)), M = L.filter(f => f.id !== s.id), R = M.length ? M : L; s.vide = !L.length; s.id = L.length ? R[Math.floor(Math.random() * R.length)].id : null; break; }
     case "lire": return lireDisque();
     case "lotok": return lotAjouter();
@@ -301,6 +321,7 @@ document.addEventListener("change", async ev => {
   if (d.lt) { const x = E.lot.L[d.lt], n = Logique.decouper(t.value.trim()); if (!n.t) return; x.t = n.t; x.a = n.a; x.res = null; return lotChercher(); }
   switch (t.id) {
     case "par": E.par = t.value; E.val = ""; return dessine();
+    case "val": E.val = t.value; return dessine();
     case "sd": E.soir.d = +t.value; return; case "sg": E.soir.g = t.value; return; case "ldd": E.ldd = +t.value; return;
     case "r-prenom": Config.poser({ prenom: t.value.trim().slice(0, 30) }); return;
     case "r-aff": Affichage.choisir(t.value); return;
@@ -320,7 +341,7 @@ addEventListener("online", synchro); setInterval(() => { if (!document.hidden) s
 (async () => {
   try { const x = await Memoire.lire("base"); if (x) { B = x.B || {}; att = x.att || {}; depuis = x.depuis || 0; offres = x.offres || {}; } } catch (e) { message("! La mémoire de l'appareil est inaccessible : la navigation privée empêche l'enregistrement."); }
   dessine();
-  try { const k = "videotheque_version", v = localStorage.getItem(k); if (v && v !== VERSION && NOTES[VERSION]) message("Version " + VERSION + " : " + NOTES[VERSION]); localStorage.setItem(k, VERSION); } catch (e) { }
+  nouveautes();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => { });
   await synchro(); entretien();
