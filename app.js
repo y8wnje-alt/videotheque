@@ -1,8 +1,9 @@
 /* Affichage et actions. Règles : logique.js ; accès extérieurs : services.js. */
 {
-const VERSION = "1.2";
+const VERSION = "1.3";
 // Une ligne par version : affichée à la première ouverture après la mise à jour, jusqu'à « J'ai compris ».
 const NOTES = [
+  ["1.3", ["Un bouton « Lire sur la TV » dans la fiche des titres que vous avez : le film démarre sur la TV, si l'application y est ouverte.", "Pour une série, vous choisissez l'épisode.", "La télécommande (pause, avance, arrêt) s'ouvre depuis la même fiche."]],
   ["1.2", ["Un bouton « Retirer » sur chaque titre de la liste « À ajouter », avec la possibilité d'annuler.", "Les numéros de disque dur ont disparu : un film en fichier est simplement indiqué « Fichier ».", "« Lire un disque dur » s'appelle « Lire un dossier de films » et ne demande plus de numéro."]],
   ["1.1", ["La collection s'ouvre sur les derniers ajouts.", "Le classement et les filtres tiennent sur une ligne : touchez-la pour les déplier.", "« À acheter » s'appelle maintenant « À ajouter »."]],
   ["1.0", ["Première version."]]
@@ -229,12 +230,32 @@ function fiche(f) {
     ${v.etat ? `<div class="duo"><label class="doux">${p ? "Support" : "Support souhaité"}<select class="champ" data-ch="sup">${opt(SUP.map(s => [s, s]), v.sup)}</select></label>${p ? `${v.sup === "Fichier" ? "" : `<label class="doux">Emplacement<input class="champ" data-ch="lieu" value="${esc(v.lieu)}" placeholder="Étagère, pièce…"></label>`}<label class="doux">Prêté à<input class="champ" data-ch="pret" value="${esc(v.pret)}" placeholder="Personne"></label>` : ""}</div>` : ""}
     ${p && v.type === "serie" ? `<div><span class="doux">Saisons possédées : ${(v.ok || []).filter(n => n <= v.s).length} sur ${v.s}</span><div class="saisons" style="margin-top:6px">${Array.from({ length: v.s }, (_, i) => puce("saison", i + 1, ((v.ok || []).includes(i + 1) ? "✓ " : "") + "S" + (i + 1), (v.ok || []).includes(i + 1))).join("")}</div></div>` : ""}
     ${p ? `<div class="outils" style="align-items:center">${puce("vu", "1", v.vu ? "✓ Vu" : "Marquer comme vu", v.vu)}<span class="notes" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map(n => `<button data-note="${n}" aria-label="${n} sur 5">${n <= (v.note || 0) ? "★" : "☆"}</button>`).join("")}</span></div>` : ""}
+    ${p && Config.c.url ? `<div id="tvz"><button class="bouton principal" data-tv="1">▶ Lire sur la TV</button></div>` : ""}
     <div id="affz"></div><div class="outils">${v.etat ? `<button class="bouton retrait" data-retirer="1">Retirer</button>${v.id.startsWith("libre-") ? "" : '<button class="bouton" data-affiches="1">Autre jaquette</button>'}` : ""}<button class="bouton principal" data-fermer="1" style="margin-left:auto">Fermer</button></div></div></div>`;
   if (!D.open) D.showModal(); D.scrollTop = haut;
 }
 async function ouvrir(id) {
   let f = get(id); if (!f) return; fiche(f);
   if (!f.infoMaj && !id.startsWith("libre-")) try { f = X[id] = await completer(f); if (D.open && cur === id && !(B[id] && !B[id].suppr)) fiche(f); } catch (e) { }
+}
+/* --- Lecture sur la TV : le titre est cherché parmi les fichiers que la TV a annoncés --- */
+const TELECOMMANDE = '<a class="bouton" href="tv.html" style="display:inline-flex;align-items:center;text-decoration:none">Ouvrir la télécommande</a>';
+async function surTv(f) {
+  const id = f.id, z = () => cur === id ? $("#tvz") : null, dire = h => { const e = z(); if (e) e.innerHTML = h; }, encore = '<button class="bouton" data-tv="1">Réessayer</button>';
+  dire('<p class="doux" role="status">Connexion à la TV…</p>');
+  try {
+    const r = await Tele({ catalogue: 1 }), e = r.etat;
+    if (!e || r.maintenant - e.vu > 40000) return dire(attention("TV non connectée : ouvrez Ma vidéothèque sur la TV.") + encore);
+    const t = norm(f.t), L = (r.films || []).filter(x => x[2] ? x[2] === id : norm(x[1].replace(/ (\(\d{4}\)|· ).*$/, "")) === t);
+    if (!L.length) return dire(attention(e.etat === "analyse" ? "La TV lit encore le disque. Réessayez dans un instant." : "Ce titre n'est pas sur le disque de la TV, ou il y porte un autre nom.") + encore + " " + TELECOMMANDE);
+    if (L.length === 1) return lancerTv(L[0][0], L[0][1]);
+    dire(`<span class="doux">${f.type === "serie" ? "Quel épisode ?" : "Quel fichier ?"}</span><div class="puces" style="margin-top:6px">${L.map(x => `<button class="puce" data-tvl="${+x[0]}" data-nom="${esc(x[1])}">${esc(x[1].split(" · ").slice(1).join(" · ") || x[1])}</button>`).join("")}</div>`);
+  } catch (e) { dire(attention(e.message) + encore); }
+}
+async function lancerTv(i, nom) {
+  const z = $("#tvz"), id = cur; if (z) z.innerHTML = '<p class="doux" role="status">Envoi à la TV…</p>'; let h;
+  try { await Tele({ ordre: { action: "lire", i, nom } }); h = `<p class="ok" role="status">✓ Envoyé : « ${esc(nom)} » démarre sur la TV dans quelques secondes.</p>` + TELECOMMANDE; } catch (e) { h = attention(e.message) + '<button class="bouton" data-tv="1">Réessayer</button>'; }
+  if (cur === id && $("#tvz")) $("#tvz").innerHTML = h;
 }
 async function ajouter(id, e, bouton) {
   if (bouton) { bouton.disabled = true; bouton.textContent = "Ajout…"; }
@@ -273,6 +294,8 @@ document.addEventListener("click", async ev => {
     const l = B[cur], f = l && !l.suppr ? l : get(cur);
     if (d.fermer) return D.close();
     if (d.qui) { D.close(); return chercherPour(d.qui); }
+    if (d.tv) return surTv(f);
+    if (d.tvl) return lancerTv(+d.tvl, d.nom);
     if (d.affiches) { const z = $("#affz"); z.innerHTML = '<p class="doux">Chargement…</p>'; try { const L = await Tmdb.affiches(f); z.innerHTML = L.length ? `<div class="affiches">${L.map(p => `<button data-aff="${p}" aria-label="Choisir cette jaquette"><img src="https://image.tmdb.org/t/p/w185${p}" alt="" loading="lazy"></button>`).join("")}</div>` : '<p class="doux">Aucune autre jaquette.</p>'; } catch (e) { z.innerHTML = attention(e.message); } return; }
     if (d.aff) modif(f, { aff: d.aff, affP: 1 });
     if (d.retirer) { modif(f, { suppr: 1 }); delete X[cur]; D.close(); return dessine(); }

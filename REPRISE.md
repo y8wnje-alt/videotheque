@@ -15,7 +15,7 @@ Application personnelle (PC et téléphone) de suivi des films et séries possé
 - Collection : tri par derniers ajouts par défaut, classement et filtres repliés sur une ligne (30/12/2026). Un titre acheté prend la date de l'achat comme date d'ajout.
 
 ## État actuel
-- Version 1.2 (sans numéro de disque dur, bouton « Retirer » avec annulation dans « À ajouter ») : écrite et testée dans Chrome avec des données fictives, à publier avec `publier.bat`. Version 1.1 publiée le 30/12/2026.
+- Version 1.2 (sans numéro de disque dur, bouton « Retirer » avec annulation dans « À ajouter ») : écrite et testée dans Chrome avec des données fictives, publiée le 01/01/2027. Version 1.1 publiée le 30/12/2026.
 - En ligne depuis le 30/12/2026 : https://y8wnje-alt.github.io/videotheque/ (dépôt public `videotheque`).
 - Confirmé par l'utilisateur : clé TMDB, feuille Google partagée, PC et téléphone.
 - Vérifié : règles et script Google (`node tests/tester.js`) ; parcours complet dans Chrome avec TMDB et Google simulés.
@@ -26,11 +26,18 @@ Application personnelle (PC et téléphone) de suivi des films et séries possé
 - Choix du 01/01/2027 : application installée sur la TV, lisant le disque Y branché dessus. Navigation voulue ensuite : Films / Séries, puis liste ou thème, puis fiche et lecture.
 - Confirmé sur la TV : installation (Tizen Studio 6.1 dans `C:\tizen-studio-ide`, `required_version="3.0"`), lecture des films, liste complète avec l'essai 2.2.
 - Projet source : `C:\Users\guill\workspace\Test_disque_TV_2`. Mise à jour : remplacer les fichiers, F5 dans Tizen Studio, Run As > Tizen Web Application.
-- La TV transmet 247 fichiers avec un nom vide (sans doute les plus gros). Noms retrouvés autrement : page du dossier, index de la TV ou liste du PC ; moyen qui a fonctionné à relever dans le rapport.
-- Le lecteur se bloque si deux ordres se chevauchent (sous-titres + avance rapide). Essai 2.3 : un ordre à la fois, sauts additionnés. Testé avec une TV simulée, à confirmer sur la vraie.
-- Téléphone : `tv.html` + `tv.js` > `Code.gs` (`tele_`, mémoire temporaire, rien dans la feuille) > TV, qui interroge toutes les 3 s. Nécessite de redéployer `Code.gs` et de publier.
-- `reglages.js` du projet TV contient le code de partage : ne jamais le mettre dans ce dépôt public.
-- Prochaine étape : confirmer la 2.3, essayer le téléphone, puis construire la version complète.
+- Essai 2.4 confirmé par l'utilisateur sur la TV le 01/01/2027 : 312 vidéos dans 23 dossiers, lecture, commande depuis le téléphone (`tv.html`).
+- Au-delà de 2 Go, cette TV donne un nom vide aux fichiers (247 cas). Solution retenue : lire la page du dossier (XMLHttpRequest sur l'adresse du dossier, lignes `addRow`), 247 noms sur 247 retrouvés. Rien à lancer sur le PC.
+- Le lecteur se bloque si deux ordres se chevauchent : un ordre à la fois, sauts additionnés (depuis 2.3).
+- Téléphone : `tv.html` + `tv.js` > `Code.gs` (`tele_`, mémoire temporaire, rien dans la feuille) > TV, qui interroge toutes les 3 s. `Code.gs` déployé et site publié.
+- `reglages.js` du projet TV contient l'invitation (adresse, code, clé TMDB) : ne jamais le mettre dans ce dépôt public, ni l'écraser lors d'une mise à jour.
+- Disque Y : `Films` (166 vidéos, plus Harry Potter, Marvel et MobLand saison 2), `Séries`, `Vids`. `Séries / Last of us` est vide.
+- Version TV 3.0 (01/01/2027), même projet Tizen que les essais : affichage Tableau, accueil Films / Séries / Autres vidéos / Outils, liste et thèmes, fiche, saisons et épisodes, reprise de lecture, correction d'une fiche. Testée avec une TV, TMDB et Google simulés ; à confirmer sur la vraie TV.
+- Fichiers TV : `disque.js` (lecture du disque), `titres.js` (généré depuis `logique.js` avec Babel, cible Chrome 47), `catalogue.js` (fiches : liste familiale, sinon TMDB, mémorisées sur la TV), `lecteur.js`, `main.js` (écrans, téléphone). Pas de variables CSS ni de grille : navigateur de 2017.
+- Titres du disque absents de la liste : affichés sur la TV seulement, la liste n'est jamais modifiée par la TV.
+- Ma vidéothèque 1.3 : bouton « Lire sur la TV » dans la fiche (`surTv` dans `app.js`, `Tele` dans `services.js`). À publier avec `publier.bat`. `Code.gs` inchangé depuis le déploiement du 01/01/2027.
+- Non retenus pour l'instant : épisode suivant automatique, mémoire de la langue et des sous-titres.
+- Prochaine étape : essai sur la TV, puis corriger les titres mal reconnus.
 
 ## Fichiers concernés
 - `C:\Applications\videotheque\LISEZMOI.md` : mise en service.

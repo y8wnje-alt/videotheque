@@ -64,3 +64,13 @@ const Partage = {
     return x;
   }
 };
+
+/* Télécommande de la TV : messages temporaires, rien n'est écrit dans la feuille. */
+async function Tele(tele) {
+  const { url, code } = Config.c; let x;
+  try { x = await (await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ code, tele: { qui: "tel", ...tele } }) })).json(); }
+  catch (e) { throw new Error("TV injoignable : vérifiez internet."); }
+  if (!x.ok) throw new Error(x.erreur || "Demande refusée");
+  if (x.titres) throw new Error("La feuille Google utilise encore l'ancien Code.gs.");
+  return x;
+}

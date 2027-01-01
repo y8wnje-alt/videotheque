@@ -23,6 +23,12 @@ Films et séries possédés ou à ajouter, liste partagée en famille. PC et té
 
 Essai sur le PC sans GitHub : `lancer_pc.bat` (Python nécessaire).
 
+## Sur la TV
+
+- Projet Tizen Studio : `C:\Users\guill\workspace\Test_disque_TV_2`. Après une mise à jour : F5 sur le projet, puis Run As > Tizen Web Application.
+- `reglages.js` de ce projet contient l'invitation : il ne doit jamais être copié ici, ce dossier est publié.
+- Lancer un film depuis le téléphone ou le PC : ouvrir Ma vidéothèque sur la TV, puis « Lire sur la TV » dans la fiche du titre. Télécommande : `tv.html`.
+
 ## Confidentialité
 
 - Le code sur GitHub est public. La liste, la clé et le code de partage n'y sont jamais.

@@ -1,4 +1,4 @@
-/* Télécommande d'essai : réutilise l'adresse et le code déjà enregistrés dans Ma vidéothèque. */
+/* Télécommande de la TV : réutilise l'adresse et le code déjà enregistrés dans Ma vidéothèque. */
 (() => {
   const $ = i => document.getElementById(i), MAX = 80;
   let c = {}, films = [], liste = "", occupe = false, attente = null, message = "", jusque = 0, minuteur;
