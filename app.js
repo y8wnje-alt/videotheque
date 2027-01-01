@@ -1,15 +1,16 @@
 /* Affichage et actions. Règles : logique.js ; accès extérieurs : services.js. */
 {
-const VERSION = "1.1";
+const VERSION = "1.2";
 // Une ligne par version : affichée à la première ouverture après la mise à jour, jusqu'à « J'ai compris ».
 const NOTES = [
+  ["1.2", ["Un bouton « Retirer » sur chaque titre de la liste « À ajouter », avec la possibilité d'annuler.", "Les numéros de disque dur ont disparu : un film en fichier est simplement indiqué « Fichier ».", "« Lire un disque dur » s'appelle « Lire un dossier de films » et ne demande plus de numéro."]],
   ["1.1", ["La collection s'ouvre sur les derniers ajouts.", "Le classement et les filtres tiennent sur une ligne : touchez-la pour les déplier.", "« À acheter » s'appelle maintenant « À ajouter »."]],
   ["1.0", ["Première version."]]
 ];
-const DISQUES = [1, 2, 3], SUP = ["DVD", "Blu-ray", "4K", "Fichier", "Achat en ligne"], LOT = 40;
+const SUP = ["DVD", "Blu-ray", "4K", "Fichier", "Achat en ligne"], LOT = 40;
 const { norm, manque } = Logique, $ = s => document.querySelector(s), esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
 let B = {}, att = {}, offres = {}, depuis = 0, X = {}; // titres, à envoyer, streaming (propre à l'appareil), horloge du partage, résultats internet
-let E = { o: "col", type: "tout", par: "n", val: "", filtre: "", outils: false, q: "", soir: { d: 0, g: "", nv: 1, id: null }, lot: null, dest: "p", ldd: 1 };
+let E = { o: "col", type: "tout", par: "n", val: "", filtre: "", outils: false, q: "", soir: { d: 0, g: "", nv: 1, id: null }, lot: null, dest: "p" };
 let W = { q: "", L: [], msg: "" }, cur = null, seq = 0;
 
 /* --- Données --- */
@@ -83,16 +84,16 @@ const art = f => {
 };
 const image = (f, w = 342) => f.aff ? `<img src="https://image.tmdb.org/t/p/w${w}${f.aff}" alt="" loading="lazy">` : "";
 const possede = f => f && !f.suppr && f.etat === "p";
-const jaq = f => `<button class="jaq" data-f="${f.id}" aria-label="${esc(f.t)}${f.a ? ", " + f.a : ""}">${art(f)}${image(f)}${possede(f) ? `<span class="b">${f.pret ? "Prêté" : f.sup === "Fichier" && (f.dd || []).length ? "DD " + f.dd.join("+") : esc(f.sup)}</span>${f.vu ? '<span class="b d" title="Vu">✓</span>' : ""}` : ""}<span class="t">${esc(f.t)}</span></button>`;
+const jaq = f => `<button class="jaq" data-f="${f.id}" aria-label="${esc(f.t)}${f.a ? ", " + f.a : ""}">${art(f)}${image(f)}${possede(f) ? `<span class="b">${f.pret ? "Prêté" : esc(f.sup)}</span>${f.vu ? '<span class="b d" title="Vu">✓</span>' : ""}` : ""}<span class="t">${esc(f.t)}</span></button>`;
 const duree = f => f.type === "serie" ? f.s ? f.s + (f.s > 1 ? " saisons" : " saison") : "" : f.d ? Math.floor(f.d / 60) + " h " + String(f.d % 60).padStart(2, "0") : "";
 const meta = f => [f.type === "serie" ? "Série" : "Film", f.a, duree(f)].filter(Boolean).join(" · ");
-const lieux = f => f.sup === "Fichier" ? (f.dd || []).map(n => "Disque dur " + n) : f.lieu ? [f.lieu] : [], ou = f => lieux(f).join(" + ");
+const ou = f => f.sup === "Fichier" ? "" : f.lieu || "";
 const plein = (L, d) => L && L.length ? L : [d];
 const dec = a => a ? (a - a % 10) + " – " + (a - a % 10 + 9) : "Date inconnue";
-const cle = { g: f => plein(f.g, "Sans thème"), a: f => [dec(f.a)], r: f => f.r || [], c: f => f.c || [], s: f => [f.sup], l: f => plein(lieux(f), "Non rangé") };
+const cle = { g: f => plein(f.g, "Sans thème"), a: f => [dec(f.a)], r: f => f.r || [], c: f => f.c || [], s: f => [f.sup], l: f => [f.sup === "Fichier" ? "Fichier" : ou(f) || "Non rangé"] };
 const compte = (L, k) => { const m = new Map(); L.forEach(f => cle[k](f).forEach(v => m.has(v) ? m.get(v).push(f) : m.set(v, [f]))); return [...m].sort((x, y) => k === "a" ? y[0].localeCompare(x[0]) : k === "l" ? x[0].localeCompare(y[0], "fr", { numeric: true }) : y[1].length - x[1].length || x[0].localeCompare(y[0], "fr")); };
 const alpha = L => [...L].sort((a, b) => a.t.localeCompare(b.t, "fr", { numeric: true }));
-const GRILLE = [["n", "Derniers ajouts"], ["t", "Titre (A à Z)"]], RAYONS = [["g", "Thème"], ["a", "Date de sortie"], ["c", "Acteur"], ["r", "Réalisateur"], ["s", "Support"], ["l", "Lieu, disque dur"]];
+const GRILLE = [["n", "Derniers ajouts"], ["t", "Titre (A à Z)"]], RAYONS = [["g", "Thème"], ["a", "Date de sortie"], ["c", "Acteur"], ["r", "Réalisateur"], ["s", "Support"], ["l", "Lieu"]];
 const puce = (k, v, t, on) => `<button class="puce" data-${k}="${esc(v)}" aria-pressed="${!!on}">${esc(t)}</button>`;
 const opt = (L, v) => L.map(([a, b]) => `<option value="${esc(a)}"${String(a) === String(v) ? " selected" : ""}>${esc(b)}</option>`).join("");
 const attention = t => `<p class="attention">! ${esc(t)}</p>`;
@@ -127,7 +128,7 @@ const V = {
   ach() {
     const L = ach().sort((a, b) => (b.fort || 0) - (a.fort || 0) || (b.ajout || 0) - (a.ajout || 0)), I = pos().filter(f => manque(f).length);
     return `<div class="cols"><section class="carte"><div class="titre"><h2>À ajouter</h2><span class="doux">${L.length} titre${L.length > 1 ? "s" : ""}</span></div>
-      ${L.map(f => `<div class="res">${jaq(f)}<div><strong>${esc(f.t)}</strong><br><span class="doux">${meta(f)} · en ${esc(f.sup)}${f.par ? " · demandé par " + esc(f.par) : ""}</span>${f.fort ? '<br><span class="attention">! Priorité</span>' : ""}<div data-offre="${f.id}">${offre(f)}</div></div><div class="act"><button class="bouton principal" data-achete="${f.id}">✓ Ajouté</button><button class="bouton" data-fort="${f.id}">${f.fort ? "Retirer la priorité" : "Prioritaire"}</button></div></div>`).join("") || '<p class="doux">La liste est vide. Cherchez un titre en haut pour l\'ajouter.</p>'}
+      ${L.map(f => `<div class="res">${jaq(f)}<div><strong>${esc(f.t)}</strong><br><span class="doux">${meta(f)} · en ${esc(f.sup)}${f.par ? " · demandé par " + esc(f.par) : ""}</span>${f.fort ? '<br><span class="attention">! Priorité</span>' : ""}<div data-offre="${f.id}">${offre(f)}</div></div><div class="act"><button class="bouton principal" data-achete="${f.id}">✓ Ajouté</button><button class="bouton" data-fort="${f.id}">${f.fort ? "Enlever la priorité" : "Prioritaire"}</button><button class="bouton retrait" data-oter="${f.id}" aria-label="Retirer ${esc(f.t)} de la liste">Retirer</button></div></div>`).join("") || '<p class="doux">La liste est vide. Cherchez un titre en haut pour l\'ajouter.</p>'}
       ${L.length ? '<p class="doux">Disponibilité en streaming : données <a href="https://www.justwatch.com/fr">JustWatch</a>.</p>' : ""}</section>
       <div class="vue">${I.length ? `<section class="carte"><h2>Saisons manquantes</h2>${I.map(f => `<div class="res">${jaq(f)}<div><strong>${esc(f.t)}</strong><br><span class="attention">! Il manque ${manque(f).length > 1 ? "les saisons" : "la saison"} ${manque(f).join(", ")}</span></div><div class="act"><button class="bouton" data-f="${f.id}">Cocher les saisons</button></div></div>`).join("")}</section>` : ""}
       <section class="carte" id="lotzone">${lotVue()}</section></div></div>`;
@@ -135,13 +136,13 @@ const V = {
   soir() {
     const s = E.soir, G = compte(pos(), "g").map(x => x[0]), f = B[s.id];
     return `<section class="carte vue"><h2>Que regarder ce soir ?</h2><div class="outils"><label class="doux">Temps disponible<select class="champ" id="sd">${opt([[0, "Peu importe"], [105, "Moins de 1 h 45"], [130, "Moins de 2 h 10"]], s.d)}</select></label><label class="doux">Thème<select class="champ" id="sg">${opt([["", "Tous"], ...G.map(g => [g, g])], s.g)}</select></label>${puce("nv", "1", "Pas encore vus", s.nv)}<button class="bouton principal" id="tirer">Tirer au sort</button></div></section>
-      ${f && !f.suppr ? `<section class="carte soir">${jaq(f)}<div><h2>${esc(f.t)}</h2><p class="doux">${meta(f)} · ${esc((f.g || []).join(", "))}</p><p>${esc(f.res)}</p><p><b>${esc(ou(f) || "Non rangé")}</b> · ${esc(f.sup)}</p></div></section>` : s.vide ? '<div class="message attention">! Aucun titre ne correspond. Élargissez les critères.</div>' : ""}`;
+      ${f && !f.suppr ? `<section class="carte soir">${jaq(f)}<div><h2>${esc(f.t)}</h2><p class="doux">${meta(f)} · ${esc((f.g || []).join(", "))}</p><p>${esc(f.res)}</p><p><b>${esc(cle.l(f)[0])}</b>${f.sup === "Fichier" ? "" : " · " + esc(f.sup)}</p></div></section>` : s.vide ? '<div class="message attention">! Aucun titre ne correspond. Élargissez les critères.</div>' : ""}`;
   },
   bil() {
     const L = pos(), fi = L.filter(f => f.type === "film"), h = fi.reduce((s, f) => s + (f.d || 0), 0), pr = L.filter(f => f.pret);
     const c = (n, t) => `<section class="carte"><div class="chiffre">${n}</div><div class="doux">${t}</div></section>`;
     const bar = (t, k, n) => { const G = compte(L, k).slice(0, n), m = Math.max(1, ...G.map(x => x[1].length)); return `<section class="carte"><h2>${t}</h2>${G.map(([a, l]) => `<div class="lb"><span>${esc(a)}</span><span class="barre"><i style="width:${l.length / m * 100}%;background:var(--accent)"></i></span><b>${l.length}</b></div>`).join("") || '<p class="doux">Rien à afficher.</p>'}</section>`; };
-    return `<div class="chiffres">${c(fi.length, "films")}${c(L.length - fi.length, "séries")}${c(L.filter(f => !f.vu).length, "pas encore vus")}${c(Math.round(h / 60) + " h", "de films")}</div><div class="cols">${bar("Par thème", "g", 8)}${bar("Par décennie", "a", 10)}${bar("Réalisateurs les plus présents", "r", 6)}${bar("Par lieu et disque dur", "l", 10)}<section class="carte"><h2>Prêtés</h2>${pr.map(f => `<div class="ligne"><span>${esc(f.t)}<br><span class="doux">chez ${esc(f.pret)}</span></span><button class="bouton" data-rendu="${f.id}">✓ Rendu</button></div>`).join("") || '<p class="doux">Aucun titre prêté.</p>'}</section></div>`;
+    return `<div class="chiffres">${c(fi.length, "films")}${c(L.length - fi.length, "séries")}${c(L.filter(f => !f.vu).length, "pas encore vus")}${c(Math.round(h / 60) + " h", "de films")}</div><div class="cols">${bar("Par thème", "g", 8)}${bar("Par décennie", "a", 10)}${bar("Réalisateurs les plus présents", "r", 6)}${bar("Par lieu", "l", 10)}<section class="carte"><h2>Prêtés</h2>${pr.map(f => `<div class="ligne"><span>${esc(f.t)}<br><span class="doux">chez ${esc(f.pret)}</span></span><button class="bouton" data-rendu="${f.id}">✓ Rendu</button></div>`).join("") || '<p class="doux">Aucun titre prêté.</p>'}</section></div>`;
   },
   reg() {
     const c = Config.c;
@@ -173,13 +174,13 @@ function lancerRecherche() {
   }, 350);
 }
 
-/* --- Ajout par lot : liste collée ou disque dur --- */
+/* --- Ajout par lot : liste collée ou dossier de films --- */
 function lotVue() {
   const l = E.lot;
   if (!l) return `<h2>Ajouter plusieurs titres</h2><div class="champs"><label class="doux">Un titre par ligne<textarea class="champ" id="lot"></textarea></label><div class="puces"><button class="bouton principal" data-lot="p">Rechercher : je les ai</button><button class="bouton" data-lot="a">Rechercher : à ajouter</button></div></div>
-    <h2 style="margin-top:16px">Lire un disque dur</h2><p class="doux">Sur PC, avec Chrome ou Edge. Seuls les noms des fichiers sont lus : aucune vidéo n'est ouverte ni envoyée.</p><div class="outils"><label class="doux">Disque branché<select class="champ" id="ldd">${opt(DISQUES.map(n => [n, "Disque dur " + n]), E.ldd)}</select></label><button class="bouton principal" id="lire">Choisir le dossier</button></div><div id="lotmsg" role="status">${l === null || !E.lotmsg ? "" : esc(E.lotmsg)}</div>`;
+    <h2 style="margin-top:16px">Lire un dossier de films</h2><p class="doux">Sur PC, avec Chrome ou Edge. Seuls les noms des fichiers sont lus : aucune vidéo n'est ouverte ni envoyée.</p><div class="outils"><button class="bouton principal" id="lire">Choisir le dossier</button></div><div id="lotmsg" role="status">${l === null || !E.lotmsg ? "" : esc(E.lotmsg)}</div>`;
   const P = l.L.slice(0, LOT), n = P.filter(x => x.ok && x.res && x.res.length).length;
-  return `<div class="titre"><h2>${l.dd ? "Disque dur " + l.dd : l.dest === "p" ? "Je les ai" : "À ajouter"} : ${l.L.length} à valider</h2></div>${l.msg ? attention(l.msg) : ""}
+  return `<div class="titre"><h2>${l.fichiers ? "Dossier lu" : l.dest === "p" ? "Je les ai" : "À ajouter"} : ${l.L.length} à valider</h2></div>${l.msg ? attention(l.msg) : ""}
     ${P.map((x, i) => { const f = x.res && x.res[x.k], dj = f && B[f.id] && !B[f.id].suppr ? B[f.id] : null; return `<div class="res">${f ? jaq(f) : `<span></span>`}<div class="nom"><strong>${f ? esc(f.t) + (f.a ? " (" + f.a + ")" : "") : esc(x.t)}</strong><br><span class="doux">${esc(x.nom)}${x.sais.length ? " · saison" + (x.sais.length > 1 ? "s " : " ") + x.sais.join(", ") : ""}</span>${!x.res ? '<br><span class="doux">Recherche…</span>' : !f ? '<br><span class="attention">! Non trouvé : corrigez le titre</span>' : !x.sur ? '<br><span class="attention">! À vérifier</span>' : ""}${dj ? `<br><span class="ok">✓ Déjà ${dj.etat === "p" ? "dans la collection" : "dans la liste à ajouter"}</span>` : ""}</div>
       <div class="act">${f ? puce("lk", i, x.ok ? "✓ Retenu" : "Écarté", x.ok) : ""}${x.res && x.res.length > 1 ? `<select class="champ" data-lc="${i}" aria-label="Autre titre proposé" style="width:auto;max-width:100%">${opt(x.res.map((r, k) => [k, r.t + (r.a ? " (" + r.a + ")" : "")]), x.k)}</select>` : ""}${x.res && !x.sur ? `<input class="champ" data-lt="${i}" value="${esc(x.t)}" aria-label="Corriger le titre">` : ""}</div></div>`; }).join("")}
     <div class="puces" style="margin-top:10px"><button class="bouton principal" id="lotok"${n && !l.occ ? "" : " disabled"}>${l.occ ? "Ajout en cours…" : `Ajouter ${n} titre${n > 1 ? "s" : ""}${l.L.length > LOT ? " et continuer" : ""}`}</button><button class="bouton" id="lotfin">Arrêter</button></div><p class="doux">Les titres écartés ne sont pas ajoutés.</p>`;
@@ -191,7 +192,7 @@ async function lotChercher() {
   await enParallele(P, 4, async x => { if (err) return; try { const R = await Tmdb.trouver(x.t, x.a, x.type); x.res = R; x.k = 0; x.sur = !!R[0] && Logique.sur(x, R[0]); x.ok = x.sur; R.forEach(f => X[f.id] = X[f.id] || f); } catch (e) { err = e.message; } });
   if (E.lot !== l) return; if (err) l.msg = err; lotDessine();
 }
-function lotDemarrer(L, o) { if (!L.length) { E.lotmsg = ""; const z = $("#lotmsg"); if (z) z.innerHTML = attention(o.dd ? "Aucune vidéo trouvée dans ce dossier." : "Écrivez au moins un titre."); return; } E.lot = { L, ...o }; lotChercher(); }
+function lotDemarrer(L, o) { if (!L.length) { E.lotmsg = ""; const z = $("#lotmsg"); if (z) z.innerHTML = attention(o.fichiers ? "Aucune vidéo trouvée dans ce dossier." : "Écrivez au moins un titre."); return; } E.lot = { L, ...o }; lotChercher(); }
 async function lotAjouter() {
   const l = E.lot, P = l.L.slice(0, LOT), R = P.filter(x => x.ok && x.res && x.res.length); l.occ = 1; l.msg = ""; lotDessine(); let err = "";
   await enParallele(R, 1, async x => {
@@ -200,7 +201,7 @@ async function lotAjouter() {
       let f = B[c.id] && !B[c.id].suppr ? B[c.id] : await completer(c);
       if (l.dest === "a") { if (!f.etat || f.suppr) placer(f, "a"); }
       else {
-        const u = {}; if (l.dd) { u.sup = f.etat === "p" ? f.sup : "Fichier"; if (u.sup === "Fichier") u.dd = [...new Set([...(f.dd || []), l.dd])].sort(); }
+        const u = {}; if (l.fichiers) u.sup = f.etat === "p" ? f.sup : "Fichier";
         if (f.type === "serie") u.ok = [...new Set([...(f.ok || []), ...x.sais.filter(n => n >= 1)])].sort((a, b) => a - b);
         const n = placer(f, "p", u); if (f.type === "serie" && u.ok.length && f.s === 1) modif(n, { ok: u.ok });
       }
@@ -208,15 +209,14 @@ async function lotAjouter() {
     } catch (e) { err = e.message; }
   });
   l.occ = 0; l.L = err ? l.L.filter(x => !x.fait) : l.L.slice(P.length); if (err) { l.msg = err; return dessine(); }
-  if (l.L.length) { dessine(); lotChercher(); } else { E.lot = null; dessine(); message("✓ " + R.length + " titre" + (R.length > 1 ? "s ajoutés" : " ajouté") + (l.dd ? " pour le disque dur " + l.dd : "")); }
+  if (l.L.length) { dessine(); lotChercher(); } else { E.lot = null; dessine(); message("✓ " + R.length + " titre" + (R.length > 1 ? "s ajoutés" : " ajouté")); }
 }
-async function lireDisque() {
-  const dd = E.ldd;
+async function lireDossier() {
   if (!window.showDirectoryPicker) return $("#dossier").click();
   let d; try { d = await showDirectoryPicker({ id: "videotheque", mode: "read" }); } catch (e) { return; }
   const N = [], z = $("#lotmsg");
   const suivre = async (dos, ch, p) => { try { for await (const [n, h] of dos.entries()) { if (h.kind === "file") { if (Logique.VIDEO.test(n)) N.push(ch + n); } else if (p < 6 && !/^(\$|System Volume)/i.test(n)) { if (z) z.textContent = "Lecture… " + N.length + " vidéos trouvées"; await suivre(h, ch + n + "/", p + 1); } } } catch (e) { /* dossier protégé : ignoré */ } };
-  await suivre(d, d.name.length > 1 ? d.name + "/" : "", 0); lotDemarrer(Logique.lireFichiers(N), { dest: "p", dd });
+  await suivre(d, d.name.length > 1 ? d.name + "/" : "", 0); lotDemarrer(Logique.lireFichiers(N), { dest: "p", fichiers: 1 });
 }
 
 /* --- Fiche --- */
@@ -227,7 +227,6 @@ function fiche(f) {
     <div class="large2"><div class="duo"><div><span class="doux">${v.type === "serie" ? "Création" : "Réalisation"}</span><br>${noms(v.r)}</div><div><span class="doux">Avec</span><br>${noms(v.c)}</div></div>
     <div class="segment" role="group" aria-label="État"><button data-etat="p" aria-pressed="${p}">Je l'ai</button><button data-etat="a" aria-pressed="${v.etat === "a"}">À ajouter</button></div>
     ${v.etat ? `<div class="duo"><label class="doux">${p ? "Support" : "Support souhaité"}<select class="champ" data-ch="sup">${opt(SUP.map(s => [s, s]), v.sup)}</select></label>${p ? `${v.sup === "Fichier" ? "" : `<label class="doux">Emplacement<input class="champ" data-ch="lieu" value="${esc(v.lieu)}" placeholder="Étagère, pièce…"></label>`}<label class="doux">Prêté à<input class="champ" data-ch="pret" value="${esc(v.pret)}" placeholder="Personne"></label>` : ""}</div>` : ""}
-    ${p && v.sup === "Fichier" ? `<div><span class="doux">Sur quel disque dur ? Plusieurs choix possibles si vous avez une copie.</span><div class="puces" style="margin-top:6px">${DISQUES.map(n => puce("dd", n, ((v.dd || []).includes(n) ? "✓ " : "") + "Disque dur " + n, (v.dd || []).includes(n))).join("")}</div></div>` : ""}
     ${p && v.type === "serie" ? `<div><span class="doux">Saisons possédées : ${(v.ok || []).filter(n => n <= v.s).length} sur ${v.s}</span><div class="saisons" style="margin-top:6px">${Array.from({ length: v.s }, (_, i) => puce("saison", i + 1, ((v.ok || []).includes(i + 1) ? "✓ " : "") + "S" + (i + 1), (v.ok || []).includes(i + 1))).join("")}</div></div>` : ""}
     ${p ? `<div class="outils" style="align-items:center">${puce("vu", "1", v.vu ? "✓ Vu" : "Marquer comme vu", v.vu)}<span class="notes" role="group" aria-label="Note">${[1, 2, 3, 4, 5].map(n => `<button data-note="${n}" aria-label="${n} sur 5">${n <= (v.note || 0) ? "★" : "☆"}</button>`).join("")}</span></div>` : ""}
     <div id="affz"></div><div class="outils">${v.etat ? `<button class="bouton retrait" data-retirer="1">Retirer</button>${v.id.startsWith("libre-") ? "" : '<button class="bouton" data-affiches="1">Autre jaquette</button>'}` : ""}<button class="bouton principal" data-fermer="1" style="margin-left:auto">Fermer</button></div></div></div>`;
@@ -280,7 +279,6 @@ document.addEventListener("click", async ev => {
     if (d.etat) l && !l.suppr ? placer(f, d.etat) : await ajouter(cur, d.etat);
     const bas = (L, n) => L.includes(n) ? L.filter(x => x !== n) : [...L, n].sort((a, b) => a - b);
     if (d.saison) modif(f, { ok: bas(f.ok || [], +d.saison) });
-    if (d.dd) modif(f, { dd: bas(f.dd || [], +d.dd) });
     if (d.vu) modif(f, { vu: f.vu ? 0 : 1 });
     if (d.note) modif(f, { note: f.note === +d.note ? 0 : +d.note });
     if (B[cur]) fiche(B[cur]); return dessine();
@@ -292,6 +290,8 @@ document.addEventListener("click", async ev => {
   if (d.plus) { await ajouter(d.id, d.plus, b); return dessine(); }
   if (d.libre) { const f = modif({ id: "libre-" + Date.now().toString(36), type: d.libre, t: E.q.trim(), to: "", a: 0, r: [], c: [], g: [], d: 0, s: d.libre === "serie" ? 1 : 0, res: "", aff: "" }, {}); placer(f, "p"); dessine(); return fiche(B[f.id]); }
   if (d.achete) { const f = placer(B[d.achete], "p"); dessine(); return fiche(f); }
+  if (d.oter) { const f = modif(B[d.oter], { suppr: 1 }); delete X[f.id]; dessine(); $("#note").innerHTML = `<div class="message flotte" role="status"><p>« ${esc(f.t)} » est retiré de la liste.</p><button class="bouton" data-remettre="${f.id}">Annuler</button><button class="bouton" data-ok="1">OK</button></div>`; return; }
+  if (d.remettre) { modif(B[d.remettre], {}); $("#note").innerHTML = ""; return dessine(); }
   if (d.fort) { modif(B[d.fort], { fort: B[d.fort].fort ? 0 : 1 }); return dessine(); }
   if (d.rendu) { modif(B[d.rendu], { pret: "" }); return dessine(); }
   if (d.lot) return lotDemarrer(Logique.lireListe($("#lot").value), { dest: d.lot });
@@ -302,7 +302,7 @@ document.addEventListener("click", async ev => {
     case "classer": E.outils = !E.outils; break;
     case "toutvoir": E.type = "tout"; E.filtre = E.val = ""; break;
     case "tirer": { const s = E.soir, L = pos().filter(f => !f.pret && (!s.d || (f.type === "film" && f.d && f.d < s.d)) && (!s.g || cle.g(f).includes(s.g)) && (!s.nv || !f.vu)), M = L.filter(f => f.id !== s.id), R = M.length ? M : L; s.vide = !L.length; s.id = L.length ? R[Math.floor(Math.random() * R.length)].id : null; break; }
-    case "lire": return lireDisque();
+    case "lire": return lireDossier();
     case "lotok": return lotAjouter();
     case "lotfin": E.lot = null; return lotDessine();
     case "tester": return connecter({ tmdb: $("#r-tmdb").value.trim(), url: $("#r-url").value.trim(), code: $("#r-code").value.trim() }, $("#r-test"));
@@ -322,10 +322,10 @@ document.addEventListener("change", async ev => {
   switch (t.id) {
     case "par": E.par = t.value; E.val = ""; return dessine();
     case "val": E.val = t.value; return dessine();
-    case "sd": E.soir.d = +t.value; return; case "sg": E.soir.g = t.value; return; case "ldd": E.ldd = +t.value; return;
+    case "sd": E.soir.d = +t.value; return; case "sg": E.soir.g = t.value; return;
     case "r-prenom": Config.poser({ prenom: t.value.trim().slice(0, 30) }); return;
     case "r-aff": Affichage.choisir(t.value); return;
-    case "dossier": { const N = [...t.files].map(f => f.webkitRelativePath); t.value = ""; return lotDemarrer(Logique.lireFichiers(N), { dest: "p", dd: E.ldd }); }
+    case "dossier": { const N = [...t.files].map(f => f.webkitRelativePath); t.value = ""; return lotDemarrer(Logique.lireFichiers(N), { dest: "p", fichiers: 1 }); }
     case "fichierjson": try {
       const x = JSON.parse(await t.files[0].text()); t.value = ""; if (x.application !== "videotheque" || !Array.isArray(x.titres)) throw 0; let n = 0;
       for (const f of x.titres) if (f && /^(film|serie|libre)-\w+$/.test(f.id) && typeof f.t === "string" && f.etat && !f.suppr && (!B[f.id] || B[f.id].suppr)) { f.aff = Logique.affiche(f.aff); modif(f, {}); n++; }

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Vidéothèque : télécommande TV (essai)</title>
+<link rel="icon" href="icon-192.png">
+<script src="affichage.js" data-cle="videotheque_affichage"></script>
+<link rel="stylesheet" href="affichages.css">
+<style>
+html,body{height:auto;overflow:auto}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.4 var(--texte-police)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 190px}
+h1{font:700 var(--t-titre)/1.1 var(--titres);margin:6px 0 4px}
+#etat{color:var(--doux);margin:0 0 14px;min-height:1.4em}
+#q{width:100%;box-sizing:border-box;height:50px;padding:0 16px;border-radius:14px;border:1px solid var(--bord-champ);background:var(--champ);color:var(--texte);font:inherit}
+#liste button{display:block;width:100%;text-align:left;padding:13px 4px;border:0;border-bottom:1px solid var(--filet);background:none;color:inherit;font:inherit;overflow-wrap:anywhere}
+#cmd{position:fixed;left:0;right:0;bottom:0;background:var(--dock);border-top:1px solid var(--bord);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+#film{text-align:center;margin:0 auto 8px;max-width:640px;max-height:2.8em;overflow:hidden;overflow-wrap:anywhere}
+#b{display:flex;gap:8px;max-width:640px;margin:0 auto}
+#b button{flex:1;min-height:50px;border:0;border-radius:12px;background:var(--onglet);color:var(--texte);font:600 16px var(--texte-police)}
+#b button.p{background:var(--accent);color:var(--sur-accent)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>Lire sur la TV</h1>
+<p id="etat" aria-live="polite">Connexion…</p>
+<label for="q" hidden>Chercher un film</label>
+<input id="q" type="search" placeholder="Chercher un film ou une série" autocomplete="off">
+<div id="liste"></div>
+<p><a href="./">Retour à Ma vidéothèque</a></p>
+</main>
+<div id="cmd"><div id="film">Aucun film en cours</div><div id="b">
+<button data-a="arriere">− 30 s</button><button class="p" data-a="pause">Pause</button><button data-a="avant">+ 30 s</button><button data-a="stop">Arrêter</button></div></div>
+<script src="tv.js"></script>
+</body>
+</html>

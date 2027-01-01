@@ -35,4 +35,11 @@ r = G.traiter_(F, [t("film-3", 6)], 101, 200); a.deepStrictEqual(r.titres.map(x 
 r = G.traiter_(F, [t("film-1", 3)], 201, 300); a.strictEqual(r.titres[0].maj, 5, "la version ancienne ne remplace pas la récente");
 r = G.traiter_(F, [t("film-1", 9, { suppr: 1 })], 301, 400); a.strictEqual(r.titres[0].suppr, 1); a.strictEqual(F.T.length, 4); a.strictEqual(F.T[1][5], "Retiré");
 r = G.traiter_(F, [{ id: "mauvais" }, null], 401, 500); a.strictEqual(F.T.length, 4);
+// télécommande : ordre remis une seule fois, ordre ancien ignoré, catalogue en plusieurs lots
+const M = {}, C = { get: k => M[k] || null, put: (k, v) => { M[k] = v; }, remove: k => { delete M[k]; } };
+a.deepStrictEqual(G.tele_(C, { qui: "tel", catalogue: 1 }, 1).liste, "");
+G.tele_(C, { qui: "tv", etat: { etat: "liste" }, lot: { id: "9", no: 0, sur: 2, films: [[0, "A"]] } }, 10); G.tele_(C, { qui: "tv", lot: { id: "9", no: 1, sur: 2, films: [[1, "B"]] } }, 11);
+r = G.tele_(C, { qui: "tel", catalogue: 1, ordre: { action: "lire", i: 1, nom: "B" } }, 20); a.deepStrictEqual(r.films, [[0, "A"], [1, "B"]]); a.strictEqual(r.etat.vu, 11);
+a.strictEqual(G.tele_(C, { qui: "tv" }, 30).ordre.nom, "B"); a.strictEqual(G.tele_(C, { qui: "tv" }, 31).ordre, null);
+G.tele_(C, { qui: "tel", ordre: { action: "stop" } }, 40); a.strictEqual(G.tele_(C, { qui: "tv" }, 70000).ordre, null);
 console.log("Tous les tests passent.");

@@ -31,7 +31,7 @@ Essai sur le PC sans GitHub : `lancer_pc.bat` (Python nécessaire).
 
 ## Bon à savoir
 
-- Lecture d'un disque dur : sur PC, Chrome ou Edge, onglet À ajouter. Seuls les noms des fichiers sont lus.
+- Lecture d'un dossier de films : sur PC, Chrome ou Edge, onglet À ajouter. Seuls les noms des fichiers sont lus.
 - « Vu » et la note sont communs à toute la famille.
 - L'application marche sans connexion et envoie les changements au retour du réseau. Si deux personnes modifient le même titre, la dernière modification est gardée.
 - La feuille Google se consulte, mais les changements faits directement dedans ne sont pas repris.

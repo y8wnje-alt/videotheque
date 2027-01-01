@@ -33,11 +33,27 @@ function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents), code = PropertiesService.getScriptProperties().getProperty('code');
     if (!code || q.code !== code) return reponse_({ ok: false, erreur: 'Code de partage refusé' });
+    if (q.tele) return reponse_(tele_(CacheService.getScriptCache(), q.tele, Date.now()));
     if (!verrou.tryLock(20000)) return reponse_({ ok: false, erreur: 'Liste occupée, nouvel essai dans un instant' });
     return reponse_(traiter_(feuille_(), q.titres || [], Number(q.depuis) || 0, Date.now()));
   } catch (err) {
     return reponse_({ ok: false, erreur: 'Erreur de la feuille : ' + err.message });
   } finally { verrou.releaseLock(); }
+}
+
+/* Télécommande : messages temporaires entre le téléphone et l'application de la TV. Rien n'est écrit dans la feuille. */
+function tele_(c, q, maintenant) {
+  var lire = function (k) { var v = c.get('tele_' + k); return v ? JSON.parse(v) : null; }, poser = function (k, v, s) { c.put('tele_' + k, JSON.stringify(v), s); };
+  if (q.qui === 'tv') {
+    if (q.lot) { poser('lot_' + q.lot.id + '_' + q.lot.no, q.lot.films, 21600); if (q.lot.no === q.lot.sur - 1) poser('lots', { id: q.lot.id, sur: q.lot.sur }, 21600); }
+    var s = q.etat || {}, o = lire('ordre'); s.vu = maintenant; poser('etat', s, 120);
+    if (o) c.remove('tele_ordre');
+    return { ok: true, ordre: o && maintenant - o.le < 60000 ? o : null };
+  }
+  if (q.ordre) poser('ordre', { action: String(q.ordre.action), i: Number(q.ordre.i) || 0, nom: String(q.ordre.nom || ''), le: maintenant }, 60);
+  var l = lire('lots'), r = { ok: true, maintenant: maintenant, etat: lire('etat'), liste: l ? l.id : '' };
+  if (q.catalogue && l) { r.films = []; for (var i = 0; i < l.sur; i++) r.films = r.films.concat(lire('lot_' + l.id + '_' + i) || []); }
+  return r;
 }
 
 /* Garde la version la plus récente de chaque titre, puis renvoie tout ce qui a changé depuis « depuis ». */
@@ -62,4 +78,4 @@ function ligne_(t, recu, j) {
   return [t.t, t.type === 'serie' ? 'Série' : 'Film', t.a || '', (t.r || []).join(', '), (t.g || []).join(', '), t.suppr ? 'Retiré' : t.etat === 'p' ? 'Possédé' : 'À acheter', t.sup || '', ou, t.pret || '', t.vu ? 'Oui' : '', t.par || '', t.id, recu, j]
     .map(function (v) { v = String(v == null ? '' : v); return /^[=+@]/.test(v) ? ' ' + v : v; });
 }
-if (typeof module !== 'undefined') module.exports = { traiter_: traiter_, ligne_: ligne_ };
+if (typeof module !== 'undefined') module.exports = { traiter_: traiter_, tele_: tele_, ligne_: ligne_ };
