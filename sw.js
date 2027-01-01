@@ -1,6 +1,6 @@
 // Fonctionnement hors connexion. publier.bat augmente VERSION à chaque mise à jour.
 // Ne supprime que ses propres caches : d'autres applications partagent la même adresse github.io.
-const VERSION = "videotheque-v4", AFFICHES = "videotheque-affiches", MAX = 1500;
+const VERSION = "videotheque-v5", AFFICHES = "videotheque-affiches", MAX = 1500;
 const FICHIERS = ["./", "index.html", "affichages.css", "style.css", "affichage.js", "logique.js", "services.js", "app.js", "tv.html", "tv.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "decor-pc-clair.svg", "decor-pc-sombre.svg",
   "polices/barlow-latin-400-normal.woff2", "polices/barlow-latin-600-normal.woff2", "polices/barlow-condensed-latin-600-normal.woff2", "polices/barlow-condensed-latin-700-normal.woff2"];

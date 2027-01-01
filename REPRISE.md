@@ -32,15 +32,16 @@ Application personnelle (PC et téléphone) de suivi des films et séries possé
 - Téléphone : `tv.html` + `tv.js` > `Code.gs` (`tele_`, mémoire temporaire, rien dans la feuille) > TV, qui interroge toutes les 3 s. `Code.gs` déployé et site publié.
 - `reglages.js` du projet TV contient l'invitation (adresse, code, clé TMDB) : ne jamais le mettre dans ce dépôt public, ni l'écraser lors d'une mise à jour.
 - Disque Y : `Films` (166 vidéos, plus Harry Potter, Marvel et MobLand saison 2), `Séries`, `Vids`. `Séries / Last of us` est vide.
-- Version TV 3.0 (01/01/2027), même projet Tizen que les essais : affichage Tableau, accueil Films / Séries / Autres vidéos / Outils, liste et thèmes, fiche, saisons et épisodes, reprise de lecture, correction d'une fiche. Testée avec une TV, TMDB et Google simulés ; à confirmer sur la vraie TV.
+- Version TV 3.0 (01/01/2027), même projet Tizen que les essais : affichage Tableau, accueil Films / Séries / Autres vidéos / Outils, liste et thèmes, fiche, saisons et épisodes, reprise de lecture, correction d'une fiche. Confirmée sur la vraie TV par l'utilisateur le 01/01/2027, ouverte sans le PC (Apps > « Ma vidéothèque »).
 - Fichiers TV : `disque.js` (lecture du disque), `titres.js` (généré depuis `logique.js` avec Babel, cible Chrome 47), `catalogue.js` (fiches : liste familiale, sinon TMDB, mémorisées sur la TV), `lecteur.js`, `main.js` (écrans, téléphone). Pas de variables CSS ni de grille : navigateur de 2017.
 - Titres du disque absents de la liste : affichés sur la TV seulement, la liste n'est jamais modifiée par la TV.
 - Ma vidéothèque 1.3 : bouton « Lire sur la TV » dans la fiche (`surTv` dans `app.js`, `Tele` dans `services.js`). À publier avec `publier.bat`. `Code.gs` inchangé depuis le déploiement du 01/01/2027.
 - Non retenus pour l'instant : épisode suivant automatique, mémoire de la langue et des sous-titres.
-- Prochaine étape : essai sur la TV, puis corriger les titres mal reconnus.
+- Certificats TV (auteur et distributeur) : expirent le 01/01/2028, à renouveler en décembre 2027 avec le même `author.p12`.
+- Prochaine étape : corriger les titres mal reconnus.
 
 ## Fichiers concernés
-- `C:\Applications\videotheque\LISEZMOI.md` : mise en service.
+- `C:\Applications\videotheque\LISEZMOI.md` : mise en service. `Maintenance Ma videotheque.pdf` : paramétrage, pannes, procédures, sauvegarde.
 - `logique.js` : règles sans affichage. `services.js` : mémoire, TMDB, partage. `app.js` : écrans.
 - `google/Code.gs` : à coller dans Apps Script. `sw.js` : hors connexion, version augmentée par `publier.bat`.
 
